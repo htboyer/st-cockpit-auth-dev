@@ -1,6 +1,8 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {safeCallback, checkDetails, isExistingConsent, existingConsentDestination, failureMessage} from "./consent.mjs";
+import {safeCallback, checkDetails, isExistingConsent, existingConsentDestination,
+  failureMessage, diagnosticCode, consentDestination, version} from "./consent.mjs";
+import {readFileSync} from "node:fs";
 
 const callback = "https://chatgpt.com/connector/oauth/v6egAfnSarch";
 const previous = "https://chatgpt.com/connector_platform_oauth_redirect";
@@ -75,4 +77,41 @@ test("accepts exactly the observed openid email offline_access request and its e
   assert.equal(existingConsentDestination(redirectOnly,[{...grants[0],scopes:scope.split(" ")}]),
     redirectOnly.redirect_url);
   assert.throws(()=>checkDetails({...details,scope:scope+" data:write"},authorizationId,subject));
+});
+
+test("HTML identifies the exact script version and uses a separate cache key",()=>{
+  const html=readFileSync(new URL("./index.html",import.meta.url),"utf8");
+  assert.ok(html.includes('data-version="'+version+'"'));
+  assert.ok(html.includes('src="./consent.mjs?v='+version+'"'));
+});
+
+test("every authorization binding reports separate codes without including input values",()=>{
+  for(const [key,label,replace] of [
+    ["authorization_id","AUTHORIZATION_ID",v=>v],
+    ["client","CLIENT_ID",v=>({id:v})],
+    ["redirect_uri","REDIRECT_URI",v=>v],
+    ["user","USER_ID",v=>({id:v})],
+  ]) {
+    for(const [val,suffix] of [[undefined,"ABSENT"],[42,"TYPE"],["sensitive-fixture","MISMATCH"]]) {
+      const code="DETAILS_"+label+"_"+suffix;
+      assert.throws(()=>checkDetails({...details,[key]:replace(val)},authorizationId,subject),
+        e=>e.message===code&&diagnosticCode("details",e)===code);
+    }
+  }
+  for(const [scope,code] of [[undefined,"DETAILS_SCOPE_ABSENT"],[[],"DETAILS_SCOPE_TYPE"],
+    ["email","DETAILS_SCOPE_OPENID_MISSING"],["openid unsafe:write","DETAILS_SCOPE_DENIED"]]) {
+    assert.throws(()=>checkDetails({...details,scope},authorizationId,subject),{message:code});
+  }
+  assert.equal(diagnosticCode("details",{http:404,message:"untrusted-private-data"}),"DETAILS_HTTP_404");
+  assert.equal(diagnosticCode("details",new Error("untrusted-private-data")),"DETAILS_FAILED");
+});
+
+test("approval or denial must return the expected OAuth response with a single state",()=>{
+  assert.equal(consentDestination(redirectOnly,"approve"),redirectOnly.redirect_url);
+  const denial={redirect_url:callback+"?error=access_denied&state=fixture"};
+  assert.equal(consentDestination(denial,"deny"),denial.redirect_url);
+  assert.throws(()=>consentDestination(denial,"approve"),{message:"RETURN_ERROR"});
+  assert.throws(()=>consentDestination({redirect_url:callback+"?code=a"},"approve"),{message:"RETURN_STATE"});
+  assert.throws(()=>consentDestination({redirect_url:callback+"?state=a&code=b&code=c"},"approve"),
+    {message:"RETURN_CODE"});
 });
