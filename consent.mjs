@@ -3,7 +3,7 @@ import {publishableKey} from "./auth-config.mjs";
 const authOrigin = "https://dltbmcgnzjmyxcmnublu.supabase.co";
 const callback = "https://chatgpt.com/connector/oauth/v6egAfnSarch";
 const client = "d134a677-1a86-4233-a159-2b6eefc481b8";
-const approvedScopes = new Set(["openid", "email", "profile"]);
+const approvedScopes = new Set(["openid", "email", "profile", "offline_access"]);
 
 export function safeCallback(raw) {
   if (typeof raw !== "string" || raw.split("?", 1)[0] !== callback) {

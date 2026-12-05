@@ -67,3 +67,12 @@ test("distinguishes login, expired or consumed requests and consent rejects",()=
   assert.match(failureMessage("consent",{http:400,oauthNoLongerPending:true}),/déjà été traité/);
   assert.match(failureMessage("consent",new Error("UNEXPECTED_GRANT")),/contrôles de sécurité/);
 });
+
+test("accepts exactly the observed openid email offline_access request and its existing grant",()=>{
+  const scope = "openid email offline_access";
+  assert.deepEqual(checkDetails({...details, scope}, authorizationId, subject),
+    ["openid", "email", "offline_access"]);
+  assert.equal(existingConsentDestination(redirectOnly,[{...grants[0],scopes:scope.split(" ")}]),
+    redirectOnly.redirect_url);
+  assert.throws(()=>checkDetails({...details,scope:scope+" data:write"},authorizationId,subject));
+});
