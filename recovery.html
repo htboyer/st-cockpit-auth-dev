@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://dltbmcgnzjmyxcmnublu.supabase.co; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Shadow Transformation · Récupération du mot de passe DEV</title>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./recovery.mjs"></script>
+</head>
+<body>
+  <main>
+    <p class="eyebrow">SHADOW TRANSFORMATION / DEV</p>
+    <h1>Récupération du mot de passe</h1>
+    <p id="recovery-status" role="status" aria-live="polite">Vérification de la demande…</p>
+    <form id="request-reset" hidden>
+      <label for="recovery-email">Adresse du compte existant</label>
+      <input id="recovery-email" type="email" autocomplete="username" required>
+      <button>Demander un lien</button>
+    </form>
+    <form id="complete-reset" hidden>
+      <label for="new-password">Nouveau mot de passe</label>
+      <input id="new-password" type="password" autocomplete="new-password" minlength="12" required>
+      <label for="confirm-password">Confirmer le mot de passe</label>
+      <input id="confirm-password" type="password" autocomplete="new-password" minlength="12" required>
+      <button>Enregistrer le nouveau mot de passe</button>
+    </form>
+    <p><a href="./">Retour à l’accueil</a></p>
+  </main>
+</body>
+</html>
