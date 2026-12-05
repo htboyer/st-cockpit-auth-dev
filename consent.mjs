@@ -1,11 +1,14 @@
 import {publishableKey} from "./auth-config.mjs";
 
 const authOrigin = "https://dltbmcgnzjmyxcmnublu.supabase.co";
-const callback = "https://chatgpt.com/connector_platform_oauth_redirect";
+const callback = "https://chatgpt.com/connector/oauth/v6egAfnSarch";
 const client = "d134a677-1a86-4233-a159-2b6eefc481b8";
 const approvedScopes = new Set(["openid", "email", "profile"]);
 
 export function safeCallback(raw) {
+  if (typeof raw !== "string" || raw.split("?", 1)[0] !== callback) {
+    throw new Error("INVALID_CALLBACK");
+  }
   const url = new URL(raw);
   if (url.origin + url.pathname !== callback || url.username || url.password || url.hash) {
     throw new Error("INVALID_CALLBACK");
